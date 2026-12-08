@@ -320,7 +320,7 @@ const getUserChannelProfile = asyncHandler (async (req , res) => {
         },
         {
             $lookup:{
-                from: "subscription",
+                from: "subscriptions",
                 localField: "_id",
                 foreignField: "channel",
                 as : "subscribers"
@@ -328,7 +328,7 @@ const getUserChannelProfile = asyncHandler (async (req , res) => {
         },
         {
             $lookup:{
-                from: "subscription",
+                from: "subscriptions",
                 localField: "_id",
                 foreignField: "subscriber",
                 as : "subscribedTo"
@@ -376,6 +376,53 @@ const getUserChannelProfile = asyncHandler (async (req , res) => {
     .json(new Apiresponse(200 , channel[0] , "Channel profile fetched successfully"))
 })
 
+const getWatchHistory = asyncHandler (async (req , res) => {
+    const user = await User.aggregate([
+        {
+            $match: {
+                _id: new  mongoose.Types.Objectid(req.user._id)
+            }
+        },
+        {
+            $lookup : {
+                from: "videos",
+                localField: "watchHistory.video",
+                foreignField: "_id",
+                as: "watchHistory",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        fullName: 1,
+                                        username: 1,
+                                        avatar: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields: {
+                            owner: {
+                                $first: "$owner"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ])
+    return res
+    .status(200)
+    .json(new ApiResponse(200 , user[0]?.watchHistory || [] , "Watch history fetched successfully"))
+})
+
 export {
     registerUser,
     loginUser,
@@ -386,6 +433,7 @@ export {
     updateAccountDetails,
     updateUseravatar,
     updateUserCoverImage,
-    getuserChannelProfile
+    getuserChannelProfile,
+    getWatchHistory
 
 };
