@@ -433,7 +433,7 @@ export {
     updateAccountDetails,
     updateUseravatar,
     updateUserCoverImage,
-    getuserChannelProfile,
+    getUserChannelProfile,
     getWatchHistory
 
 };
